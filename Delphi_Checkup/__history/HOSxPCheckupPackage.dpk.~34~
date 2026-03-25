@@ -1,0 +1,116 @@
+﻿package HOSxPCheckupPackage;
+
+{$R *.res}
+{$ALIGN 8}
+{$ASSERTIONS ON}
+{$BOOLEVAL OFF}
+{$DEBUGINFO ON}
+{$EXTENDEDSYNTAX ON}
+{$IMPORTEDDATA ON}
+{$IOCHECKS ON}
+{$LOCALSYMBOLS ON}
+{$LONGSTRINGS ON}
+{$OPENSTRINGS ON}
+{$OPTIMIZATION ON}
+{$OVERFLOWCHECKS OFF}
+{$RANGECHECKS OFF}
+{$REFERENCEINFO ON}
+{$SAFEDIVIDE OFF}
+{$STACKFRAMES OFF}
+{$TYPEDADDRESS OFF}
+{$VARSTRINGCHECKS ON}
+{$WRITEABLECONST OFF}
+{$MINENUMSIZE 1}
+{$IMAGEBASE $400000}
+{$IMPLICITBUILD ON}
+
+requires
+  ApplicationConfigurationPackage,
+  ApplicationDBPackage,
+  HOSxPBaseThreadPackage,
+  OPDRegistryPackage,
+  JvDlgs,
+  SMExportDXE,
+  TeePro915,
+  TeeUI915,
+  Tee915,
+  cxVerticalGridRS15,
+  dxTileControlRS15,
+  dhbased15,
+  dh23d15,
+  CPortLibDXE,
+  rtcSDK_STMT_XE,
+  StrSecIV150,
+  OverbyteIcsDXeRun;
+
+contains
+  HOSxPCheckupManagerMainSettingFrameUnit in 'Source\source setting\HOSxPCheckupManagerMainSettingFrameUnit.pas' {HOSxPCheckupManagerMainSettingFrame: TFrame},
+  HOSxPCheckupReasonMensesTypeManagerMainEntryFormUnit in 'Source\source setting\HOSxPCheckupReasonMensesTypeManagerMainEntryFormUnit.pas' {HOSxPCheckupReasonMensesTypeManagerMainEntryForm},
+  HOSxPCheckupReasonMensesTypeManagerMainFrameUnit in 'Source\source setting\HOSxPCheckupReasonMensesTypeManagerMainFrameUnit.pas' {HOSxPCheckupReasonMensesTypeManagerMainFrame: TFrame},
+  HOSxPCheckupScreenOtherCheckTypeManagerMainEntryFormUnit in 'Source\source setting\HOSxPCheckupScreenOtherCheckTypeManagerMainEntryFormUnit.pas' {HOSxPCheckupScreenOtherCheckTypeManagerMainEntryForm},
+  HOSxPCheckupScreenOtherCheckTypeManagerMainFrameUnit in 'Source\source setting\HOSxPCheckupScreenOtherCheckTypeManagerMainFrameUnit.pas' {HOSxPCheckupScreenOtherCheckTypeManagerMainFrame: TFrame},
+  HOSxPCheckupScreenOtherListTypeManagerMainEntryFormUnit in 'Source\source setting\HOSxPCheckupScreenOtherListTypeManagerMainEntryFormUnit.pas' {HOSxPCheckupScreenOtherListTypeManagerMainEntryForm},
+  HOSxPCheckupScreenOtherListTypeManagerMainFrameUnit in 'Source\source setting\HOSxPCheckupScreenOtherListTypeManagerMainFrameUnit.pas' {HOSxPCheckupScreenOtherListTypeManagerMainFrame: TFrame},
+  HOSxPCheckupServiceTypeManagerMainEntryFormUnit in 'Source\source setting\HOSxPCheckupServiceTypeManagerMainEntryFormUnit.pas' {HOSxPCheckupServiceTypeManagerMainEntryForm},
+  HOSxPCheckupServiceTypeManagerMainFrameUnit in 'Source\source setting\HOSxPCheckupServiceTypeManagerMainFrameUnit.pas' {HOSxPCheckupServiceTypeManagerMainFrame: TFrame},
+  BMSCheckupDMU in 'Source\BMSCheckupDMU.pas' {BMSCheckupDM: TDataModule},
+  CheckupCompanyEntryFormUnit in 'Source\CheckupCompanyEntryFormUnit.pas' {CheckupCompanyEntryForm},
+  CheckupCompanyListFrameUnit in 'Source\CheckupCompanyListFrameUnit.pas' {CheckupCompanyListFrame: TFrame},
+  CheckupLabXrayResultOtherVisitFormUnit in 'Source\CheckupLabXrayResultOtherVisitFormUnit.pas' {CheckupLabXrayResultOtherVisitForm},
+  CheckupMainUnit in 'Source\CheckupMainUnit.pas' {CheckupMainForm},
+  CheckupMedicalFormUnit in 'Source\CheckupMedicalFormUnit.pas' {CheckupMedicalForm},
+  CheckupPatientCompanyEntryFormUnit in 'Source\CheckupPatientCompanyEntryFormUnit.pas' {CheckupPatientCompanyEntryForm},
+  CheckUpProgramListFrameUnit in 'Source\CheckUpProgramListFrameUnit.pas' {CheckUpProgramListFrame: TFrame},
+  HOSxPCheckupRegistryVisitCompanyFormUnit in 'Source\HOSxPCheckupRegistryVisitCompanyFormUnit.pas' {HOSxPCheckupRegistryVisitCompanyForm: TFrame},
+  HOSxPCheckupDepartmentMapSettingFrameUnit in 'Source\HOSxPCheckupDepartmentMapSettingFrameUnit.pas' {HOSxPCheckupDepartmentMapSettingFrame: TFrame},
+  HOSxPCheckupEarEntryFrameUnit in 'Source\HOSxPCheckupEarEntryFrameUnit.pas' {HOSxPCheckupEarEntryFrame: TFrame},
+  HOSxPCheckupEyeEntryFrameUnit in 'Source\HOSxPCheckupEyeEntryFrameUnit.pas' {HOSxPCheckupEyeEntryFrame: TFrame},
+  HOSxPCheckupHistoryEntryFromUnit in 'Source\HOSxPCheckupHistoryEntryFromUnit.pas' {HOSxPCheckupHistoryEntryFrom},
+  HOSxPCheckupMedicalEntryFormUnit in 'Source\HOSxPCheckupMedicalEntryFormUnit.pas' {HOSxPCheckupMedicalEntryForm},
+  HOSxPCheckUpProgramEntryFormUnit in 'Source\HOSxPCheckUpProgramEntryFormUnit.pas' {HOSxPCheckUpProgramEntryForm},
+  HOSxPCheckupProjectEntryFormUnit in 'Source\HOSxPCheckupProjectEntryFormUnit.pas' {HOSxPCheckupProjectEntryForm},
+  HOSxPCheckupRegisterFormUnit in 'Source\HOSxPCheckupRegisterFormUnit.pas' {HOSxPCheckupRegisterForm: TFrame},
+  HOSxPCheckupRoomServiceEntryFormUnit in 'Source\HOSxPCheckupRoomServiceEntryFormUnit.pas' {HOSxPCheckupRoomServiceEntryForm},
+  HOSxPCheckupRoomServiceListFrameUnit in 'Source\HOSxPCheckupRoomServiceListFrameUnit.pas' {HOSxPCheckupRoomServiceListFrame: TFrame},
+  HOSxPCheckupScreenFrameUnit in 'Source\HOSxPCheckupScreenFrameUnit.pas' {HOSxPCheckupScreenFrame: TFrame},
+  HOSxPCheckupSearchDiaglogFormUnit in 'Source\HOSxPCheckupSearchDiaglogFormUnit.pas' {HOSxPCheckupSearchDiaglogForm},
+  HOSxPCheckupSelectItemsFormUnit in 'Source\HOSxPCheckupSelectItemsFormUnit.pas' {HOSxPCheckupSelectItemsForm},
+  HOSxPCheckupServiceEntryFormUnit in 'Source\HOSxPCheckupServiceEntryFormUnit.pas' {HOSxPCheckupServiceEntryForm},
+  HOSxPCheckupServiceListFrameUnit in 'Source\HOSxPCheckupServiceListFrameUnit.pas' {HOSxPCheckupServiceListFrame: TFrame},
+  HOSxPCheckupToothEntryFrameUnit in 'Source\HOSxPCheckupToothEntryFrameUnit.pas' {HOSxPCheckupToothEntryFrame: TFrame},
+  HOSxPCheckupVisitListFrameUnit in 'Source\HOSxPCheckupVisitListFrameUnit.pas' {HOSxPCheckupVisitListFrame: TFrame},
+  PatientInformationFormUnit in 'Source\PatientInformationFormUnit.pas' {PatientInformationFrame},
+  HOSxPCheckupProjectListFrameUnit in 'Source\HOSxPCheckupProjectListFrameUnit.pas' {HOSxPCheckupProjectListFrame},
+  HOSxPCheckupScreenBPFormUnit in 'Source\HOSxPCheckupScreenBPFormUnit.pas' {HOSxPCheckupScreenBPForm},
+  HOSxPCheckupMedicalMainFrameUnit in 'Source\HOSxPCheckupMedicalMainFrameUnit.pas' {HOSxPCheckupMedicalMainFrame: TFrame},
+  HOSxPCheckupChoiceProgramDetailFormUnit in 'Source\HOSxPCheckupChoiceProgramDetailFormUnit.pas' {HOSxPCheckupChoiceProgramDetailForm},
+  CheckupChoiceProgramListFrameUnit in 'Source\CheckupChoiceProgramListFrameUnit.pas' {CheckupChoiceProgramListFrame: TFrame},
+  HOSxPCheckupCapacityLungFrameUnit in 'Source\HOSxPCheckupCapacityLungFrameUnit.pas' {HOSxPCheckupCapacityLungFrame: TFrame},
+  HOSxPCheckupImportDataHRFormUnit in 'Source\HOSxPCheckupImportDataHRFormUnit.pas' {HOSxPCheckupImportDataHRForm},
+  HOSxPCheckupLeadFrameUnit in 'Source\HOSxPCheckupLeadFrameUnit.pas' {HOSxPCheckupLeadFrame: TFrame},
+  HOSxPCheckupDocumentPrintFormUnit in 'Source\HOSxPCheckupDocumentPrintFormUnit.pas' {HOSxPCheckupDocumentPrintForm},
+  HOSxPCheckupVitalSignEntryFrameUnit in 'Source\HOSxPCheckupVitalSignEntryFrameUnit.pas' {HOSxPCheckupVitalSignEntryFrame: TFrame},
+  HOSxPCheckupScreenHistoryWorkFrameUnit in 'Source\HOSxPCheckupScreenHistoryWorkFrameUnit.pas' {HOSxPCheckupScreenHistoryWorkFrame: TFrame},
+  HOSxPCheckupThreadUnit in 'Source\HOSxPCheckupThreadUnit.pas',
+  HOSxPCheckupStandardHOSxPXE4FrameUnit in 'Source\HOSxPCheckupStandardHOSxPXE4FrameUnit.pas' {HOSxPCheckupStandardHOSxPXE4Frame: TFrame},
+  HOSxPCheckupStandardHOSxPXE4FormUnit in 'Source\HOSxPCheckupStandardHOSxPXE4FormUnit.pas' {HOSxPCheckupStandardHOSxPXE4Form},
+  HOSxPCheckupFindEMPFormUnit in 'Source\HOSxPCheckupFindEMPFormUnit.pas' {HOSxPCheckupFindEMPForm},
+  HOSxPCheckupChoiceProgramGridFrameUnit in 'Source\HOSxPCheckupChoiceProgramGridFrameUnit.pas' {HOSxPCheckupChoiceProgramGridFrame: TFrame},
+  HOSxPCheckupManagerMainFormUnit in 'Source\HOSxPCheckupManagerMainFormUnit.pas' {HOSxPCheckupManagerMainForm},
+  HOSxPCheckupImportResultOutLabXrayFormUnit in 'Source\HOSxPCheckupImportResultOutLabXrayFormUnit.pas' {HOSxPCheckupImportResultOutLabXrayForm},
+  HOSxPCheckupPreDataForMobileUnitListFormUnit in 'Source\HOSxPCheckupPreDataForMobileUnitListFormUnit.pas' {HOSxPCheckupPreDataForMobileUnitListForm},
+  HOSxPCheckupThreadHL7Unit in 'Source\HOSxPCheckupThreadHL7Unit.pas',
+  HOSxPCheckupCompanyPositionManagerMainFrameUnit in 'Source\source setting\HOSxPCheckupCompanyPositionManagerMainFrameUnit.pas' {HOSxPCheckupCompanyPositionManagerMainFrame: TFrame},
+  HOSxPCheckupCompanyPositionManagerMainEntryFormUnit in 'Source\source setting\HOSxPCheckupCompanyPositionManagerMainEntryFormUnit.pas' {HOSxPCheckupCompanyPositionManagerMainEntryForm},
+  HOSxPCheckupCheckLabXrayOrderListFormUnit in 'Source\HOSxPCheckupCheckLabXrayOrderListFormUnit.pas' {HOSxPCheckupCheckLabXrayOrderListForm},
+  HOSxPCheckupProgramListFrameUnit in 'Source\HOSxPCheckupProgramListFrameUnit.pas' {HOSxPCheckupProgramListFrame: TFrame},
+  HOSxPCheckupRecommendSelectFormUnit in 'Source\HOSxPCheckupRecommendSelectFormUnit.pas' {HOSxPCheckupRecommendSelectForm},
+  HOSxPCheckupSpecializedFrameUnit in 'Source\HOSxPCheckupSpecializedFrameUnit.pas' {HOSxPCheckupSpecializedFrame: TFrame},
+  HOSxPCheckupSummaryLabFrameUnit in 'Source\HOSxPCheckupSummaryLabFrameUnit.pas' {HOSxPCheckupSummaryLabFrame: TFrame},
+  HOSxPCheckupImportExcelFormUnit in 'Source\HOSxPCheckupImportExcelFormUnit.pas' {HOSxPDurableGoodImportExcelForm},
+  HOSxPCheckupDigitalCertListFormUnit in 'Source\HOSxPCheckupDigitalCertListFormUnit.pas' {HOSxPCheckupDigitalCertListForm},
+  HOSxPCheckupDigitalCertListFrameUnit in 'Source\HOSxPCheckupDigitalCertListFrameUnit.pas' {HOSxPCheckupDigitalCertListFrame: TFrame},
+  HOSxPCheckupDigitalCertEntryFormUnit in 'Source\HOSxPCheckupDigitalCertEntryFormUnit.pas' {HOSxPCheckupDigitalCertEntryForm};
+
+end.
+

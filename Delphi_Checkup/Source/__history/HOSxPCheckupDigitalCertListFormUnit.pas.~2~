@@ -1,0 +1,45 @@
+unit HOSxPCheckupDigitalCertListFormUnit;
+
+interface
+
+uses
+  Windows, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
+  Dialogs, cxGraphics, cxControls, cxLookAndFeels, cxLookAndFeelPainters,
+  cxStyles, cxCustomData, cxFilter, cxData, cxDataStorage, cxEdit, cxNavigator,
+  dxDateRanges, dxScrollbarAnnotations, DB, cxDBData, cxCurrencyEdit,
+  cxCheckBox, cxContainer, Menus, StdCtrls, cxButtons, cxLabel, cxTextEdit,
+  cxGroupBox, JvExControls, JvNavigationPane, cxGridLevel,
+  cxGridCustomTableView, cxGridTableView, cxGridDBTableView, cxClasses,
+  cxGridCustomView, cxGrid;
+
+type
+  THOSxPCheckupDigitalCertListForm = class(TForm)
+    cxGrid1: TcxGrid;
+    cxGrid1DBTableView1: TcxGridDBTableView;
+    cxGrid1DBTableView1Column1: TcxGridDBColumn;
+    cxGrid1DBTableView1Column2: TcxGridDBColumn;
+    cxGrid1DBTableView1Column3: TcxGridDBColumn;
+    cxGrid1DBTableView1Column6: TcxGridDBColumn;
+    cxGrid1DBTableView1Column4: TcxGridDBColumn;
+    cxGrid1DBTableView1Column5: TcxGridDBColumn;
+    cxGrid1Level1: TcxGridLevel;
+    JvNavPanelHeader1: TJvNavPanelHeader;
+    cxGroupBox1: TcxGroupBox;
+    cxCheckBox1: TcxCheckBox;
+    cxTextEdit1: TcxTextEdit;
+    cxLabel1: TcxLabel;
+    cxButton5: TcxButton;
+  private
+    { Private declarations }
+  public
+    { Public declarations }
+  end;
+
+var
+  HOSxPCheckupDigitalCertListForm: THOSxPCheckupDigitalCertListForm;
+
+implementation
+
+{$R *.dfm}
+
+end.
