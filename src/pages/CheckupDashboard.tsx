@@ -198,7 +198,7 @@ export default function CheckupDashboard() {
                   <Tooltip
                     contentStyle={{ borderRadius: '8px', border: '1px solid hsl(var(--border))', background: 'hsl(var(--card))' }}
                     labelFormatter={(h) => `${h}:00 น.`}
-                    formatter={(v: number) => [`${v} คน`, 'จำนวน']}
+                    formatter={(v: unknown) => [`${v} คน`, 'จำนวน']}
                   />
                   <Bar dataKey="count" fill="hsl(210, 100%, 50%)" radius={[4, 4, 0, 0]} />
                 </BarChart>
@@ -229,7 +229,7 @@ export default function CheckupDashboard() {
                   <YAxis tick={{ fontSize: 11 }} />
                   <Tooltip
                     contentStyle={{ borderRadius: '8px', border: '1px solid hsl(var(--border))', background: 'hsl(var(--card))' }}
-                    formatter={(v: number) => [`${v} คน`, 'จำนวน']}
+                    formatter={(v: unknown) => [`${v} คน`, 'จำนวน']}
                   />
                   <Area type="monotone" dataKey="count" stroke="hsl(210,100%,50%)" fill="url(#trendGrad)" strokeWidth={2} />
                 </AreaChart>
@@ -290,7 +290,7 @@ export default function CheckupDashboard() {
                           <Cell key={entry.level} fill={entry.color || BP_COLORS[i % BP_COLORS.length]} />
                         ))}
                       </Pie>
-                      <Tooltip formatter={(v: number) => [`${v} คน`, '']} />
+                      <Tooltip formatter={(v: unknown) => [`${v} คน`, '']} />
                     </PieChart>
                   </ResponsiveContainer>
                   <div className="flex-1 space-y-2">
@@ -360,7 +360,7 @@ export default function CheckupDashboard() {
                   <YAxis dataKey="labName" type="category" tick={{ fontSize: 11 }} width={110} />
                   <Tooltip
                     contentStyle={{ borderRadius: '8px', border: '1px solid hsl(var(--border))', background: 'hsl(var(--card))' }}
-                    formatter={(v: number, name: string) => [
+                    formatter={(v: unknown, name: unknown) => [
                       `${v} ${name === 'abnormalCount' ? 'ผิดปกติ' : 'ทั้งหมด'}`,
                       name === 'abnormalCount' ? 'ผิดปกติ' : 'ทั้งหมด'
                     ]}
@@ -533,7 +533,7 @@ export default function CheckupDashboard() {
                   <YAxis tick={{ fontSize: 11 }} />
                   <Tooltip
                     contentStyle={{ borderRadius: '8px', border: '1px solid hsl(var(--border))', background: 'hsl(var(--card))' }}
-                    formatter={(v: number) => [`${v} คน`]}
+                    formatter={(v: unknown) => [`${v} คน`]}
                   />
                   <Bar dataKey="male" name="ชาย" fill="hsl(210, 100%, 50%)" radius={[4, 4, 0, 0]} />
                   <Bar dataKey="female" name="หญิง" fill="hsl(340, 75%, 55%)" radius={[4, 4, 0, 0]} />

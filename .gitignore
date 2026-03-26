@@ -30,3 +30,6 @@ coverage/
 # Temp
 *.tmp
 .vite/
+
+# Delphi source (reference only, not deployed)
+Delphi_Checkup/
