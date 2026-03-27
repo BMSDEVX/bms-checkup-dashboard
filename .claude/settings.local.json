@@ -1,7 +1,19 @@
 {
   "permissions": {
     "allow": [
-      "Bash(npm install:*)"
+      "Bash(npm install:*)",
+      "mcp__hosxp_db__query",
+      "Bash(npx tsc:*)"
     ]
+  },
+  "mcpServers": {
+    "hosxp_db": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-postgres",
+        "postgresql://hos:HOSxP%2311011%24@192.168.18.15:5432/hosxp"
+      ]
+    }
   }
 }

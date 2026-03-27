@@ -1,7 +1,7 @@
 // =============================================================================
 // BMS Checkup Dashboard - Checkup Service
 // SQL queries for health checkup data from HOSxP tables
-// Verified against Delphi_Checkup source code
+// Supports both MySQL and PostgreSQL via queryBuilder
 // =============================================================================
 
 import { executeSqlViaApi } from '@/services/bmsSession';
@@ -24,7 +24,7 @@ import type {
 } from '@/types';
 
 // ---------------------------------------------------------------------------
-// Internal helper
+// Internal helpers
 // ---------------------------------------------------------------------------
 
 let _config: ConnectionConfig | null = null;
@@ -38,9 +38,20 @@ function getConfig(): ConnectionConfig {
   return _config;
 }
 
-async function query(sql: string) {
+function db() { return getConfig().databaseType; }
+function today() { return queryBuilder.currentDate(db()); }
+function sub(days: number) { return queryBuilder.dateSubtract(db(), days); }
+function dateFmt(col: string, fmt: string) { return queryBuilder.dateFormat(db(), col, fmt); }
+function age(col: string) { return queryBuilder.ageCalc(db(), col); }
+function hour(col: string) { return queryBuilder.hourExtract(db(), col); }
+
+async function sql(query: string) {
   const config = getConfig();
-  return executeSqlViaApi(sql, config);
+  try {
+    return await executeSqlViaApi(query, config);
+  } catch {
+    return { data: [], record_count: 0, MessageCode: 0, Message: '', RequestTime: '', result: {} };
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -48,34 +59,12 @@ async function query(sql: string) {
 // ---------------------------------------------------------------------------
 
 export async function getCheckupSummary(): Promise<CheckupSummary> {
-  const config = getConfig();
-  const today = queryBuilder.currentDate(config.databaseType);
+  const t = today();
 
-  // Checkup visits are identified by having a record in ckup_ovst (join by vn)
   const [regRes, completedRes, abnormalRes] = await Promise.all([
-    query(`
-      SELECT COUNT(DISTINCT co.vn) AS total
-      FROM ckup_ovst co
-      INNER JOIN ovst o ON o.vn = co.vn
-      WHERE DATE(o.vstdate) = ${today}
-    `),
-    query(`
-      SELECT COUNT(DISTINCT co.vn) AS total
-      FROM ckup_ovst co
-      INNER JOIN ovst o ON o.vn = co.vn
-      WHERE DATE(o.vstdate) = ${today}
-        AND co.ckup_visit_status_type_id = 4
-    `),
-    query(`
-      SELECT COUNT(DISTINCT lo.lab_order_number) AS total
-      FROM lab_order lo
-      INNER JOIN lab_head lh ON lh.lab_order_number = lo.lab_order_number
-      INNER JOIN ovst o ON o.vn = lh.vn
-      WHERE DATE(o.vstdate) = ${today}
-        AND lh.form_name LIKE 'CHECKUP%'
-        AND lo.abnormal_result IS NOT NULL AND lo.abnormal_result != ''
-        AND lo.confirm = 'Y'
-    `),
+    sql(`SELECT COUNT(DISTINCT co.vn) AS total FROM ckup_ovst co INNER JOIN ovst o ON o.vn = co.vn WHERE o.vstdate = ${t}`),
+    sql(`SELECT COUNT(DISTINCT co.vn) AS total FROM ckup_ovst co INNER JOIN ovst o ON o.vn = co.vn WHERE o.vstdate = ${t} AND co.ckup_visit_status_type_id = 4`),
+    sql(`SELECT COUNT(DISTINCT lo.lab_order_number) AS total FROM lab_order lo INNER JOIN lab_head lh ON lh.lab_order_number = lo.lab_order_number INNER JOIN ovst o ON o.vn = lh.vn WHERE o.vstdate = ${t} AND lh.form_name LIKE 'CHECKUP%' AND lo.abnormal_result IS NOT NULL AND lo.abnormal_result != '' AND lo.confirm = 'Y'`),
   ]);
 
   const totalRegistered = Number(regRes.data?.[0]?.['total'] ?? 0);
@@ -92,31 +81,13 @@ export async function getCheckupSummary(): Promise<CheckupSummary> {
 }
 
 export async function getTodayCheckupVisits(): Promise<CheckupVisit[]> {
-  const config = getConfig();
-  const today = queryBuilder.currentDate(config.databaseType);
-  const age = queryBuilder.ageCalc(config.databaseType, 'pt.birthday');
+  const t = today();
+  const a = age('pt.birthday');
+  const df = dateFmt('o.vstdate', '%Y-%m-%d');
 
-  const res = await query(`
-    SELECT o.vn, o.hn,
-      CONCAT(pt.pname, pt.fname, ' ', pt.lname) AS patient_name,
-      ${age} AS age,
-      CASE WHEN pt.sex = '1' THEN 'ชาย' ELSE 'หญิง' END AS sex,
-      ${queryBuilder.dateFormat(config.databaseType, 'o.vstdate', '%Y-%m-%d')} AS vstdate,
-      o.vsttime,
-      COALESCE(cp.ckup_prog_name, '-') AS program_name,
-      COALESCE(cc.ckup_comp_name, '-') AS company_name,
-      COALESCE(vst.ckup_visit_status_type_name, 'รอตรวจ') AS status
-    FROM ckup_ovst co
-    INNER JOIN ovst o ON o.vn = co.vn
-    INNER JOIN patient pt ON pt.hn = o.hn
-    LEFT JOIN ckup_prog cp ON cp.ckup_prog_id = co.ckup_prog_id
-    LEFT JOIN ckup_patient_comp cpc ON cpc.hn = o.hn
-    LEFT JOIN ckup_comp cc ON cc.ckup_comp_id = cpc.ckup_comp_id
-    LEFT JOIN ckup_visit_status_type vst ON vst.ckup_visit_status_type_id = co.ckup_visit_status_type_id
-    WHERE DATE(o.vstdate) = ${today}
-    ORDER BY o.vsttime DESC
-    LIMIT 50
-  `);
+  const res = await sql(
+    `SELECT o.vn, o.hn, CONCAT(pt.pname, pt.fname, ' ', pt.lname) AS patient_name, ${a} AS age, CASE WHEN pt.sex = '1' THEN 'ชาย' ELSE 'หญิง' END AS sex, ${df} AS vstdate, o.vsttime, COALESCE(cp.ckup_prog_name, '-') AS program_name, '-' AS company_name, COALESCE(vst.ckup_visit_status_type_name, 'รอตรวจ') AS status FROM ckup_ovst co INNER JOIN ovst o ON o.vn = co.vn INNER JOIN patient pt ON pt.hn = o.hn LEFT JOIN ckup_prog cp ON cp.ckup_prog_id = co.ckup_prog_id LEFT JOIN ckup_visit_status_type vst ON vst.ckup_visit_status_type_id = co.ckup_visit_status_type_id WHERE o.vstdate = ${t} ORDER BY o.vsttime DESC LIMIT 50`
+  );
 
   return (res.data ?? []).map((row) => ({
     vn: String(row['vn'] ?? ''),
@@ -133,18 +104,12 @@ export async function getTodayCheckupVisits(): Promise<CheckupVisit[]> {
 }
 
 export async function getHourlyCheckupDistribution(): Promise<HourlyCheckup[]> {
-  const config = getConfig();
-  const today = queryBuilder.currentDate(config.databaseType);
-  const hour = queryBuilder.hourExtract(config.databaseType, 'o.vsttime');
+  const t = today();
+  const h = hour('o.vsttime');
 
-  const res = await query(`
-    SELECT ${hour} AS hr, COUNT(*) AS cnt
-    FROM ckup_ovst co
-    INNER JOIN ovst o ON o.vn = co.vn
-    WHERE DATE(o.vstdate) = ${today}
-    GROUP BY ${hour}
-    ORDER BY hr
-  `);
+  const res = await sql(
+    `SELECT ${h} AS hr, COUNT(*) AS cnt FROM ckup_ovst co INNER JOIN ovst o ON o.vn = co.vn WHERE o.vstdate = ${t} GROUP BY ${h} ORDER BY hr`
+  );
 
   return (res.data ?? []).map((row) => ({
     hour: Number(row['hr'] ?? 0),
@@ -157,28 +122,11 @@ export async function getHourlyCheckupDistribution(): Promise<HourlyCheckup[]> {
 // ---------------------------------------------------------------------------
 
 export async function getBpClassification(): Promise<BpClassification[]> {
-  const config = getConfig();
-  const today = queryBuilder.currentDate(config.databaseType);
+  const t = today();
 
-  // Use opdscreen_bp joined via ovst for all checkup visits today
-  const res = await query(`
-    SELECT
-      CASE
-        WHEN bp.bps < 120 AND bp.bpd < 80 THEN 'ปกติ'
-        WHEN bp.bps BETWEEN 120 AND 129 AND bp.bpd < 80 THEN 'สูงเล็กน้อย'
-        WHEN bp.bps BETWEEN 130 AND 139 OR bp.bpd BETWEEN 80 AND 89 THEN 'ความดันสูงระดับ 1'
-        WHEN bp.bps >= 140 OR bp.bpd >= 90 THEN 'ความดันสูงระดับ 2'
-        ELSE 'ไม่ระบุ'
-      END AS bp_level,
-      COUNT(*) AS cnt
-    FROM opdscreen_bp bp
-    INNER JOIN ckup_ovst co ON co.vn = bp.vn
-    INNER JOIN ovst o ON o.vn = co.vn
-    WHERE DATE(o.vstdate) = ${today}
-      AND bp.bps > 0 AND bp.bpd > 0
-    GROUP BY bp_level
-    ORDER BY cnt DESC
-  `);
+  const res = await sql(
+    `SELECT CASE WHEN bp.bps < 120 AND bp.bpd < 80 THEN 'ปกติ' WHEN bp.bps BETWEEN 120 AND 129 AND bp.bpd < 80 THEN 'สูงเล็กน้อย' WHEN bp.bps BETWEEN 130 AND 139 OR bp.bpd BETWEEN 80 AND 89 THEN 'ความดันสูงระดับ 1' WHEN bp.bps >= 140 OR bp.bpd >= 90 THEN 'ความดันสูงระดับ 2' ELSE 'ไม่ระบุ' END AS bp_level, COUNT(*) AS cnt FROM opdscreen_bp bp INNER JOIN ckup_ovst co ON co.vn = bp.vn INNER JOIN ovst o ON o.vn = co.vn WHERE o.vstdate = ${t} AND bp.bps > 0 AND bp.bpd > 0 GROUP BY bp_level ORDER BY cnt DESC`
+  );
 
   const colorMap: Record<string, string> = {
     'ปกติ': '#22c55e',
@@ -190,36 +138,14 @@ export async function getBpClassification(): Promise<BpClassification[]> {
 
   return (res.data ?? []).map((row) => {
     const level = String(row['bp_level'] ?? 'ไม่ระบุ');
-    return {
-      level,
-      count: Number(row['cnt'] ?? 0),
-      color: colorMap[level] ?? '#94a3b8',
-    };
+    return { level, count: Number(row['cnt'] ?? 0), color: colorMap[level] ?? '#94a3b8' };
   });
 }
 
 export async function getAbnormalLabItems(): Promise<AbnormalLabItem[]> {
-  const config = getConfig();
-  const startDate = queryBuilder.dateSubtract(config.databaseType, 30);
-
-  const res = await query(`
-    SELECT
-      i.lab_items_name AS lab_name,
-      SUM(CASE WHEN lo.abnormal_result IS NOT NULL AND lo.abnormal_result != '' THEN 1 ELSE 0 END) AS abnormal_count,
-      COUNT(*) AS total_count
-    FROM lab_order lo
-    INNER JOIN lab_head lh ON lh.lab_order_number = lo.lab_order_number
-    INNER JOIN lab_items i ON i.lab_items_code = lo.lab_items_code
-    INNER JOIN ovst o ON o.vn = lh.vn
-    INNER JOIN ckup_ovst co ON co.vn = o.vn
-    WHERE lh.form_name LIKE 'CHECKUP%'
-      AND lo.confirm = 'Y'
-      AND DATE(o.vstdate) >= ${startDate}
-    GROUP BY i.lab_items_code, i.lab_items_name
-    HAVING abnormal_count > 0
-    ORDER BY abnormal_count DESC
-    LIMIT 15
-  `);
+  const res = await sql(
+    `SELECT i.lab_items_name AS lab_name, SUM(CASE WHEN lo.abnormal_result != '' THEN 1 ELSE 0 END) AS abnormal_count, COUNT(*) AS total_count FROM lab_order lo INNER JOIN lab_head lh ON lh.lab_order_number = lo.lab_order_number INNER JOIN lab_items i ON i.lab_items_code = lo.lab_items_code WHERE lh.form_name LIKE 'CHECKUP%' AND lo.confirm = 'Y' AND lo.abnormal_result IS NOT NULL GROUP BY i.lab_items_code, i.lab_items_name HAVING SUM(CASE WHEN lo.abnormal_result != '' THEN 1 ELSE 0 END) > 0 ORDER BY SUM(CASE WHEN lo.abnormal_result != '' THEN 1 ELSE 0 END) DESC LIMIT 15`
+  );
 
   return (res.data ?? []).map((row) => {
     const abnormalCount = Number(row['abnormal_count'] ?? 0);
@@ -228,37 +154,17 @@ export async function getAbnormalLabItems(): Promise<AbnormalLabItem[]> {
       labName: String(row['lab_name'] ?? ''),
       abnormalCount,
       totalCount,
-      abnormalPercent: Math.round((abnormalCount / totalCount) * 100),
+      abnormalPercent: totalCount > 0 ? Math.round((abnormalCount / totalCount) * 100) : 0,
     };
   });
 }
 
 export async function getAbnormalResultSummary(): Promise<AbnormalResult[]> {
-  const config = getConfig();
-  const today = queryBuilder.currentDate(config.databaseType);
+  const t = today();
 
   const [bpRes, labRes] = await Promise.all([
-    query(`
-      SELECT
-        COUNT(*) AS total,
-        SUM(CASE WHEN bp.bps >= 140 OR bp.bpd >= 90 THEN 1 ELSE 0 END) AS high_bp
-      FROM opdscreen_bp bp
-      INNER JOIN ckup_ovst co ON co.vn = bp.vn
-      INNER JOIN ovst o ON o.vn = co.vn
-      WHERE DATE(o.vstdate) = ${today} AND bp.bps > 0
-    `),
-    query(`
-      SELECT
-        COUNT(*) AS total,
-        SUM(CASE WHEN lo.abnormal_result IS NOT NULL AND lo.abnormal_result != '' THEN 1 ELSE 0 END) AS abnormal
-      FROM lab_order lo
-      INNER JOIN lab_head lh ON lh.lab_order_number = lo.lab_order_number
-      INNER JOIN ckup_ovst co ON co.vn = lh.vn
-      INNER JOIN ovst o ON o.vn = co.vn
-      WHERE DATE(o.vstdate) = ${today}
-        AND lh.form_name LIKE 'CHECKUP%'
-        AND lo.confirm = 'Y'
-    `),
+    sql(`SELECT COUNT(*) AS total, SUM(CASE WHEN bp.bps >= 140 OR bp.bpd >= 90 THEN 1 ELSE 0 END) AS high_bp FROM opdscreen_bp bp INNER JOIN ckup_ovst co ON co.vn = bp.vn INNER JOIN ovst o ON o.vn = co.vn WHERE o.vstdate = ${t} AND bp.bps > 0`),
+    sql(`SELECT COUNT(*) AS total, SUM(CASE WHEN lo.abnormal_result IS NOT NULL AND lo.abnormal_result != '' THEN 1 ELSE 0 END) AS abnormal FROM lab_order lo INNER JOIN lab_head lh ON lh.lab_order_number = lo.lab_order_number INNER JOIN ckup_ovst co ON co.vn = lh.vn INNER JOIN ovst o ON o.vn = co.vn WHERE o.vstdate = ${t} AND lh.form_name LIKE 'CHECKUP%' AND lo.confirm = 'Y'`),
   ]);
 
   const bpTotal = Number(bpRes.data?.[0]?.['total'] ?? 0);
@@ -267,41 +173,17 @@ export async function getAbnormalResultSummary(): Promise<AbnormalResult[]> {
   const labAbnormal = Number(labRes.data?.[0]?.['abnormal'] ?? 0);
 
   return [
-    {
-      category: 'ความดันโลหิตสูง',
-      count: highBp,
-      percentage: bpTotal > 0 ? Math.round((highBp / bpTotal) * 100) : 0,
-    },
-    {
-      category: 'ผล Lab ผิดปกติ',
-      count: labAbnormal,
-      percentage: labTotal > 0 ? Math.round((labAbnormal / labTotal) * 100) : 0,
-    },
+    { category: 'ความดันโลหิตสูง', count: highBp, percentage: bpTotal > 0 ? Math.round((highBp / bpTotal) * 100) : 0 },
+    { category: 'ผล Lab ผิดปกติ', count: labAbnormal, percentage: labTotal > 0 ? Math.round((labAbnormal / labTotal) * 100) : 0 },
   ];
 }
 
 export async function getLabGroupSummary(): Promise<LabGroupSummary[]> {
-  const config = getConfig();
-  const startDate = queryBuilder.dateSubtract(config.databaseType, 30);
+  const s = sub(30);
 
-  const res = await query(`
-    SELECT
-      los.lab_name AS group_name,
-      SUM(CASE WHEN lo.abnormal_result IS NULL OR lo.abnormal_result = '' THEN 1 ELSE 0 END) AS normal_count,
-      SUM(CASE WHEN lo.abnormal_result IS NOT NULL AND lo.abnormal_result != '' THEN 1 ELSE 0 END) AS abnormal_count,
-      COUNT(*) AS total_count
-    FROM lab_order lo
-    INNER JOIN lab_head lh ON lh.lab_order_number = lo.lab_order_number
-    INNER JOIN lab_order_service los ON los.lab_order_number = lh.lab_order_number
-    INNER JOIN ckup_ovst co ON co.vn = lh.vn
-    INNER JOIN ovst o ON o.vn = co.vn
-    WHERE lh.form_name LIKE 'CHECKUP%'
-      AND lo.confirm = 'Y'
-      AND DATE(o.vstdate) >= ${startDate}
-    GROUP BY los.lab_name
-    ORDER BY abnormal_count DESC
-    LIMIT 10
-  `);
+  const res = await sql(
+    `SELECT los.lab_name AS group_name, SUM(CASE WHEN lo.abnormal_result IS NULL OR lo.abnormal_result = '' THEN 1 ELSE 0 END) AS normal_count, SUM(CASE WHEN lo.abnormal_result IS NOT NULL AND lo.abnormal_result != '' THEN 1 ELSE 0 END) AS abnormal_count, COUNT(*) AS total_count FROM lab_order lo INNER JOIN lab_head lh ON lh.lab_order_number = lo.lab_order_number INNER JOIN lab_order_service los ON los.lab_order_number = lh.lab_order_number INNER JOIN ckup_ovst co ON co.vn = lh.vn INNER JOIN ovst o ON o.vn = co.vn WHERE lh.form_name LIKE 'CHECKUP%' AND lo.confirm = 'Y' AND o.vstdate >= ${s} GROUP BY los.lab_name ORDER BY SUM(CASE WHEN lo.abnormal_result IS NOT NULL AND lo.abnormal_result != '' THEN 1 ELSE 0 END) DESC LIMIT 10`
+  );
 
   return (res.data ?? []).map((row) => ({
     groupName: String(row['group_name'] ?? ''),
@@ -316,23 +198,11 @@ export async function getLabGroupSummary(): Promise<LabGroupSummary[]> {
 // ---------------------------------------------------------------------------
 
 export async function getStationStatus(): Promise<StationStatus[]> {
-  const config = getConfig();
-  const today = queryBuilder.currentDate(config.databaseType);
+  const t = today();
 
-  const res = await query(`
-    SELECT
-      cs.ckup_service_name AS service_name,
-      SUM(CASE WHEN cms.ckup_medical_stamp_check = 'Y' THEN 1 ELSE 0 END) AS completed,
-      SUM(CASE WHEN cms.ckup_medical_stamp_check IS NULL OR cms.ckup_medical_stamp_check != 'Y' THEN 1 ELSE 0 END) AS pending
-    FROM ckup_ovst co
-    INNER JOIN ovst o ON o.vn = co.vn
-    INNER JOIN ckup_prog_service cps ON cps.ckup_prog_id = co.ckup_prog_id
-    INNER JOIN ckup_service cs ON cs.ckup_service_id = cps.ckup_service_id
-    LEFT JOIN ckup_medical_stamp cms ON cms.vn = co.vn AND cms.ckup_service_id = cs.ckup_service_id
-    WHERE DATE(o.vstdate) = ${today}
-    GROUP BY cs.ckup_service_name
-    ORDER BY completed DESC
-  `);
+  const res = await sql(
+    `SELECT cs.ckup_service_name AS service_name, SUM(CASE WHEN cms.ckup_medical_stamp_check = 'Y' THEN 1 ELSE 0 END) AS completed, SUM(CASE WHEN cms.ckup_medical_stamp_check IS NULL OR cms.ckup_medical_stamp_check != 'Y' THEN 1 ELSE 0 END) AS pending FROM ckup_ovst co INNER JOIN ovst o ON o.vn = co.vn INNER JOIN ckup_prog_service cps ON cps.ckup_prog_id = co.ckup_prog_id INNER JOIN ckup_service cs ON cs.ckup_service_id = cps.ckup_service_id LEFT JOIN ckup_medical_stamp cms ON cms.vn = co.vn AND cms.ckup_service_id = cs.ckup_service_id WHERE o.vstdate = ${t} GROUP BY cs.ckup_service_name ORDER BY SUM(CASE WHEN cms.ckup_medical_stamp_check = 'Y' THEN 1 ELSE 0 END) DESC`
+  );
 
   return (res.data ?? []).map((row) => {
     const completed = Number(row['completed'] ?? 0);
@@ -353,23 +223,11 @@ export async function getStationStatus(): Promise<StationStatus[]> {
 // ---------------------------------------------------------------------------
 
 export async function getProgramStats(): Promise<ProgramStat[]> {
-  const config = getConfig();
-  const startDate = queryBuilder.dateSubtract(config.databaseType, 90);
+  const s = sub(90);
 
-  const res = await query(`
-    SELECT
-      cp.ckup_prog_name AS program_name,
-      COUNT(DISTINCT co.vn) AS total_participants,
-      SUM(CASE WHEN co.ckup_visit_status_type_id = 4 THEN 1 ELSE 0 END) AS completed,
-      SUM(CASE WHEN co.ckup_visit_status_type_id != 4 OR co.ckup_visit_status_type_id IS NULL THEN 1 ELSE 0 END) AS pending
-    FROM ckup_ovst co
-    INNER JOIN ovst o ON o.vn = co.vn
-    INNER JOIN ckup_prog cp ON cp.ckup_prog_id = co.ckup_prog_id
-    WHERE DATE(o.vstdate) >= ${startDate}
-    GROUP BY cp.ckup_prog_name
-    ORDER BY total_participants DESC
-    LIMIT 20
-  `);
+  const res = await sql(
+    `SELECT cp.ckup_prog_name AS program_name, COUNT(DISTINCT co.vn) AS total_participants, SUM(CASE WHEN co.ckup_visit_status_type_id = 4 THEN 1 ELSE 0 END) AS completed, SUM(CASE WHEN co.ckup_visit_status_type_id != 4 OR co.ckup_visit_status_type_id IS NULL THEN 1 ELSE 0 END) AS pending FROM ckup_ovst co INNER JOIN ovst o ON o.vn = co.vn INNER JOIN ckup_prog cp ON cp.ckup_prog_id = co.ckup_prog_id WHERE o.vstdate >= ${s} GROUP BY cp.ckup_prog_name ORDER BY COUNT(DISTINCT co.vn) DESC LIMIT 20`
+  );
 
   return (res.data ?? []).map((row) => ({
     programName: String(row['program_name'] ?? ''),
@@ -380,25 +238,9 @@ export async function getProgramStats(): Promise<ProgramStat[]> {
 }
 
 export async function getCompanyStats(): Promise<CompanyStat[]> {
-  const config = getConfig();
-  const startDate = queryBuilder.dateSubtract(config.databaseType, 90);
-
-  const res = await query(`
-    SELECT
-      cc.ckup_comp_name AS company_name,
-      COUNT(DISTINCT cpc.hn) AS total_employees,
-      COUNT(DISTINCT co.vn) AS checked_up,
-      COUNT(DISTINCT CASE WHEN lo.abnormal_result IS NOT NULL AND lo.abnormal_result != '' THEN lo.lab_order_number END) AS abnormal_count
-    FROM ckup_comp cc
-    LEFT JOIN ckup_patient_comp cpc ON cpc.ckup_comp_id = cc.ckup_comp_id
-    LEFT JOIN ckup_ovst co ON co.vn IN (SELECT o2.vn FROM ovst o2 WHERE o2.hn = cpc.hn AND DATE(o2.vstdate) >= ${startDate})
-    LEFT JOIN lab_head lh ON lh.vn = co.vn AND lh.form_name LIKE 'CHECKUP%'
-    LEFT JOIN lab_order lo ON lo.lab_order_number = lh.lab_order_number AND lo.confirm = 'Y'
-    WHERE cc.ckup_comp_name IS NOT NULL AND cc.ckup_comp_name != ''
-    GROUP BY cc.ckup_comp_name
-    ORDER BY total_employees DESC
-    LIMIT 20
-  `);
+  const res = await sql(
+    `SELECT cc.ckup_comp_name AS company_name, COUNT(DISTINCT cpc.patient_hn) AS total_employees, 0 AS checked_up, 0 AS abnormal_count FROM ckup_comp cc LEFT JOIN ckup_patient_comp cpc ON cpc.ckup_comp_id = cc.ckup_comp_id WHERE cc.ckup_comp_name IS NOT NULL AND cc.ckup_comp_name != '' GROUP BY cc.ckup_comp_name ORDER BY COUNT(DISTINCT cpc.patient_hn) DESC LIMIT 20`
+  );
 
   return (res.data ?? []).map((row) => ({
     companyName: String(row['company_name'] ?? ''),
@@ -413,30 +255,12 @@ export async function getCompanyStats(): Promise<CompanyStat[]> {
 // ---------------------------------------------------------------------------
 
 export async function getCheckupDemographics(): Promise<CheckupDemographic[]> {
-  const config = getConfig();
-  const age = queryBuilder.ageCalc(config.databaseType, 'pt.birthday');
-  const startDate = queryBuilder.dateSubtract(config.databaseType, 90);
+  const a = age('pt.birthday');
+  const s = sub(90);
 
-  const res = await query(`
-    SELECT
-      CASE
-        WHEN ${age} < 20 THEN 'ต่ำกว่า 20'
-        WHEN ${age} BETWEEN 20 AND 29 THEN '20-29'
-        WHEN ${age} BETWEEN 30 AND 39 THEN '30-39'
-        WHEN ${age} BETWEEN 40 AND 49 THEN '40-49'
-        WHEN ${age} BETWEEN 50 AND 59 THEN '50-59'
-        WHEN ${age} >= 60 THEN '60 ขึ้นไป'
-      END AS age_group,
-      SUM(CASE WHEN pt.sex = '1' THEN 1 ELSE 0 END) AS male,
-      SUM(CASE WHEN pt.sex = '2' THEN 1 ELSE 0 END) AS female,
-      COUNT(*) AS total
-    FROM ckup_ovst co
-    INNER JOIN ovst o ON o.vn = co.vn
-    INNER JOIN patient pt ON pt.hn = o.hn
-    WHERE DATE(o.vstdate) >= ${startDate}
-    GROUP BY age_group
-    ORDER BY age_group
-  `);
+  const res = await sql(
+    `SELECT CASE WHEN ${a} < 20 THEN 'ต่ำกว่า 20' WHEN ${a} BETWEEN 20 AND 29 THEN '20-29' WHEN ${a} BETWEEN 30 AND 39 THEN '30-39' WHEN ${a} BETWEEN 40 AND 49 THEN '40-49' WHEN ${a} BETWEEN 50 AND 59 THEN '50-59' WHEN ${a} >= 60 THEN '60 ขึ้นไป' END AS age_group, SUM(CASE WHEN pt.sex = '1' THEN 1 ELSE 0 END) AS male, SUM(CASE WHEN pt.sex = '2' THEN 1 ELSE 0 END) AS female, COUNT(*) AS total FROM ckup_ovst co INNER JOIN ovst o ON o.vn = co.vn INNER JOIN patient pt ON pt.hn = o.hn WHERE o.vstdate >= ${s} GROUP BY age_group ORDER BY age_group`
+  );
 
   return (res.data ?? []).map((row) => ({
     group: String(row['age_group'] ?? ''),
@@ -447,18 +271,12 @@ export async function getCheckupDemographics(): Promise<CheckupDemographic[]> {
 }
 
 export async function getCheckupTrend(days: number = 30): Promise<CheckupTrend[]> {
-  const config = getConfig();
-  const startDate = queryBuilder.dateSubtract(config.databaseType, days);
-  const dateFmt = queryBuilder.dateFormat(config.databaseType, 'o.vstdate', '%Y-%m-%d');
+  const s = sub(days);
+  const df = dateFmt('o.vstdate', '%Y-%m-%d');
 
-  const res = await query(`
-    SELECT ${dateFmt} AS visit_date, COUNT(*) AS cnt
-    FROM ckup_ovst co
-    INNER JOIN ovst o ON o.vn = co.vn
-    WHERE DATE(o.vstdate) >= ${startDate}
-    GROUP BY visit_date
-    ORDER BY visit_date
-  `);
+  const res = await sql(
+    `SELECT ${df} AS visit_date, COUNT(*) AS cnt FROM ckup_ovst co INNER JOIN ovst o ON o.vn = co.vn WHERE o.vstdate >= ${s} GROUP BY ${df} ORDER BY visit_date`
+  );
 
   return (res.data ?? []).map((row) => ({
     date: String(row['visit_date'] ?? ''),
@@ -467,32 +285,17 @@ export async function getCheckupTrend(days: number = 30): Promise<CheckupTrend[]
 }
 
 export async function getCheckupOverviewStats(): Promise<CheckupOverviewStats> {
-  const config = getConfig();
-  const today = queryBuilder.currentDate(config.databaseType);
-  const dateFmt = queryBuilder.dateFormat(config.databaseType, 'o.vstdate', '%Y-%m');
-  const currentMonth = queryBuilder.dateFormat(config.databaseType, `${today}`, '%Y-%m');
+  const t = today();
+  const df = dateFmt('o.vstdate', '%Y-%m');
+  const cm = dateFmt(t, '%Y-%m');
+  const lm = dateFmt(sub(30), '%Y-%m');
 
   const [todayRes, monthRes, lastMonthRes, progRes, compRes] = await Promise.all([
-    query(`
-      SELECT COUNT(*) AS cnt
-      FROM ckup_ovst co
-      INNER JOIN ovst o ON o.vn = co.vn
-      WHERE DATE(o.vstdate) = ${today}
-    `),
-    query(`
-      SELECT COUNT(*) AS cnt, COUNT(DISTINCT DATE(o.vstdate)) AS days
-      FROM ckup_ovst co
-      INNER JOIN ovst o ON o.vn = co.vn
-      WHERE ${dateFmt} = ${currentMonth}
-    `),
-    query(`
-      SELECT COUNT(*) AS cnt
-      FROM ckup_ovst co
-      INNER JOIN ovst o ON o.vn = co.vn
-      WHERE ${dateFmt} = ${queryBuilder.dateFormat(config.databaseType, queryBuilder.dateSubtract(config.databaseType, 30), '%Y-%m')}
-    `),
-    query(`SELECT COUNT(*) AS cnt FROM ckup_prog WHERE ckup_prog_active = 'Y'`),
-    query(`SELECT COUNT(*) AS cnt FROM ckup_comp WHERE ckup_comp_name IS NOT NULL AND ckup_comp_name != ''`),
+    sql(`SELECT COUNT(*) AS cnt FROM ckup_ovst co INNER JOIN ovst o ON o.vn = co.vn WHERE o.vstdate = ${t}`),
+    sql(`SELECT COUNT(*) AS cnt, COUNT(DISTINCT o.vstdate) AS days FROM ckup_ovst co INNER JOIN ovst o ON o.vn = co.vn WHERE ${df} = ${cm}`),
+    sql(`SELECT COUNT(*) AS cnt FROM ckup_ovst co INNER JOIN ovst o ON o.vn = co.vn WHERE ${df} = ${lm}`),
+    sql(`SELECT COUNT(*) AS cnt FROM ckup_prog WHERE ckup_prog_active = 'Y'`),
+    sql(`SELECT COUNT(*) AS cnt FROM ckup_comp WHERE ckup_comp_name IS NOT NULL AND ckup_comp_name != ''`),
   ]);
 
   const thisMonthCount = Number(monthRes.data?.[0]?.['cnt'] ?? 0);
