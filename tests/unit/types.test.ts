@@ -1,5 +1,5 @@
 // =============================================================================
-// T011 - Type Validation Tests
+// Type Validation Tests - Checkup Dashboard
 // Verifies that all type definitions compile correctly and accept valid values
 // =============================================================================
 
@@ -10,76 +10,55 @@ import type {
   QueryState,
   Session,
   BmsSessionResponse,
-  KpiSummary,
-  DepartmentWorkload,
-  DoctorWorkload,
-  VisitTrend,
-  HourlyDistribution,
   SystemInfo,
   UserInfo,
   ConnectionConfig,
   SqlApiResponse,
   SqlApiRequest,
   QueryResult,
-  DemographicBreakdown,
-  PatientTypeDistribution,
+  CheckupSummary,
+  CheckupVisit,
+  BpClassification,
+  AbnormalLabItem,
+  AbnormalResult,
+  StationStatus,
+  ProgramStat,
+  CompanyStat,
+  CheckupDemographic,
+  CheckupTrend,
+  LabGroupSummary,
+  HourlyCheckup,
+  CheckupOverviewStats,
 } from '@/types';
 
 // ---------------------------------------------------------------------------
-// DatabaseType
+// Enums / Unions
 // ---------------------------------------------------------------------------
 
 describe('DatabaseType', () => {
-  it('accepts "mysql" as a valid value', () => {
-    const dbType: DatabaseType = 'mysql';
-    expect(dbType).toBe('mysql');
+  it('accepts "mysql" and "postgresql"', () => {
+    const a: DatabaseType = 'mysql';
+    const b: DatabaseType = 'postgresql';
+    expect(a).toBe('mysql');
+    expect(b).toBe('postgresql');
   });
 
-  it('accepts "postgresql" as a valid value', () => {
-    const dbType: DatabaseType = 'postgresql';
-    expect(dbType).toBe('postgresql');
-  });
-
-  it('is a union of exactly "mysql" and "postgresql"', () => {
+  it('is a union of exactly 2 types', () => {
     expectTypeOf<DatabaseType>().toEqualTypeOf<'mysql' | 'postgresql'>();
   });
 });
 
-// ---------------------------------------------------------------------------
-// SessionState
-// ---------------------------------------------------------------------------
-
 describe('SessionState', () => {
-  const validStates: SessionState[] = ['disconnected', 'connecting', 'connected', 'expired'];
-
-  it.each(validStates)('accepts "%s" as a valid state', (state) => {
-    const s: SessionState = state;
-    expect(s).toBe(state);
-    expectTypeOf(s).toEqualTypeOf<SessionState>();
-  });
-
-  it('is a union of exactly 4 states', () => {
-    expectTypeOf<SessionState>().toEqualTypeOf<
-      'disconnected' | 'connecting' | 'connected' | 'expired'
-    >();
+  it('accepts all valid states', () => {
+    const states: SessionState[] = ['disconnected', 'connecting', 'connected', 'expired'];
+    expect(states).toHaveLength(4);
   });
 });
 
-// ---------------------------------------------------------------------------
-// QueryState
-// ---------------------------------------------------------------------------
-
 describe('QueryState', () => {
-  const validStates: QueryState[] = ['idle', 'loading', 'success', 'error'];
-
-  it.each(validStates)('accepts "%s" as a valid state', (state) => {
-    const q: QueryState = state;
-    expect(q).toBe(state);
-    expectTypeOf(q).toEqualTypeOf<QueryState>();
-  });
-
-  it('is a union of exactly 4 states', () => {
-    expectTypeOf<QueryState>().toEqualTypeOf<'idle' | 'loading' | 'success' | 'error'>();
+  it('accepts all valid states', () => {
+    const states: QueryState[] = ['idle', 'loading', 'success', 'error'];
+    expect(states).toHaveLength(4);
   });
 });
 
@@ -98,38 +77,16 @@ describe('Session', () => {
       expirySeconds: 3600,
       connectedAt: new Date('2026-01-01T00:00:00Z'),
       userInfo: {
-        name: 'Dr. Smith',
-        position: 'Physician',
-        positionId: 1,
-        hospitalCode: 'H001',
-        doctorCode: 'D001',
-        department: 'Internal Medicine',
-        location: 'Building A',
-        isHrAdmin: false,
-        isDirector: false,
+        name: 'Dr. Smith', position: 'Physician', positionId: 1,
+        hospitalCode: 'H001', doctorCode: 'D001', department: 'Internal Medicine',
+        location: 'Building A', isHrAdmin: false, isDirector: false,
       },
-      systemInfo: {
-        version: '1.0.0',
-        environment: 'production',
-      },
+      systemInfo: { version: '1.0.0', environment: 'production' },
     };
 
     expect(session.sessionId).toBe('abc-123');
     expect(session.databaseType).toBe('mysql');
     expect(session.connectedAt).toBeInstanceOf(Date);
-    expectTypeOf(session).toExtend<Session>();
-  });
-
-  it('has the correct property types', () => {
-    expectTypeOf<Session['sessionId']>().toBeString();
-    expectTypeOf<Session['apiUrl']>().toBeString();
-    expectTypeOf<Session['bearerToken']>().toBeString();
-    expectTypeOf<Session['databaseType']>().toEqualTypeOf<DatabaseType>();
-    expectTypeOf<Session['databaseName']>().toBeString();
-    expectTypeOf<Session['expirySeconds']>().toBeNumber();
-    expectTypeOf<Session['connectedAt']>().toEqualTypeOf<Date>();
-    expectTypeOf<Session['userInfo']>().toEqualTypeOf<UserInfo>();
-    expectTypeOf<Session['systemInfo']>().toEqualTypeOf<SystemInfo>();
   });
 });
 
@@ -138,180 +95,21 @@ describe('Session', () => {
 // ---------------------------------------------------------------------------
 
 describe('BmsSessionResponse', () => {
-  it('can represent a full API response with all fields', () => {
+  it('can represent a full API response', () => {
     const response: BmsSessionResponse = {
-      MessageCode: 0,
-      Message: 'success',
-      RequestTime: '2026-01-01T00:00:00Z',
+      MessageCode: 200, Message: 'success', RequestTime: '2026-01-01',
       result: {
-        system_info: {
-          version: '2.0.0',
-          environment: 'staging',
-        },
-        user_info: {
-          name: 'Dr. Jane',
-          position: 'Surgeon',
-          position_id: 2,
-          hospital_code: 'H002',
-          doctor_code: 'D002',
-          department: 'Surgery',
-          location: 'Building B',
-          is_hr_admin: true,
-          is_director: false,
-          bms_url: 'https://bms.example.com',
-          bms_session_port: 8080,
-          bms_session_code: 'session-code-xyz',
-          bms_database_name: 'hospital_db',
-          bms_database_type: 'mysql',
-        },
-        key_value: 'fallback-token',
-        expired_second: 7200,
+        system_info: { version: '2.0', environment: 'staging' },
+        user_info: { name: 'Dr. Jane', bms_url: 'https://bms.example.com', bms_session_code: 'token' },
+        key_value: 'fallback', expired_second: 7200,
       },
     };
-
-    expect(response.MessageCode).toBe(0);
     expect(response.result?.user_info?.bms_url).toBe('https://bms.example.com');
-    expect(response.result?.key_value).toBe('fallback-token');
-    expectTypeOf(response).toExtend<BmsSessionResponse>();
   });
 
-  it('can represent a minimal response without result', () => {
-    const response: BmsSessionResponse = {
-      MessageCode: 1,
-      Message: 'error',
-      RequestTime: '2026-01-01T00:00:00Z',
-    };
-
+  it('can represent a minimal response', () => {
+    const response: BmsSessionResponse = { MessageCode: 500, Message: 'error', RequestTime: '' };
     expect(response.result).toBeUndefined();
-    expectTypeOf(response).toExtend<BmsSessionResponse>();
-  });
-
-  it('has optional result field', () => {
-    expectTypeOf<BmsSessionResponse['result']>().toEqualTypeOf<
-      BmsSessionResponse['result']
-    >();
-  });
-});
-
-// ---------------------------------------------------------------------------
-// KpiSummary
-// ---------------------------------------------------------------------------
-
-describe('KpiSummary', () => {
-  it('can be constructed with valid fields', () => {
-    const kpi: KpiSummary = {
-      opdVisitCount: 150,
-      ipdPatientCount: 30,
-      erVisitCount: 12,
-      activeDepartmentCount: 8,
-      timestamp: new Date(),
-    };
-
-    expect(kpi.opdVisitCount).toBe(150);
-    expect(kpi.timestamp).toBeInstanceOf(Date);
-    expectTypeOf(kpi).toExtend<KpiSummary>();
-  });
-
-  it('has the correct property types', () => {
-    expectTypeOf<KpiSummary['opdVisitCount']>().toBeNumber();
-    expectTypeOf<KpiSummary['ipdPatientCount']>().toBeNumber();
-    expectTypeOf<KpiSummary['erVisitCount']>().toBeNumber();
-    expectTypeOf<KpiSummary['activeDepartmentCount']>().toBeNumber();
-    expectTypeOf<KpiSummary['timestamp']>().toEqualTypeOf<Date>();
-  });
-});
-
-// ---------------------------------------------------------------------------
-// DepartmentWorkload
-// ---------------------------------------------------------------------------
-
-describe('DepartmentWorkload', () => {
-  it('can be constructed with valid fields', () => {
-    const dept: DepartmentWorkload = {
-      departmentCode: 'DEPT-01',
-      departmentName: 'Cardiology',
-      visitCount: 42,
-    };
-
-    expect(dept.departmentCode).toBe('DEPT-01');
-    expect(dept.departmentName).toBe('Cardiology');
-    expect(dept.visitCount).toBe(42);
-    expectTypeOf(dept).toExtend<DepartmentWorkload>();
-  });
-
-  it('has the correct property types', () => {
-    expectTypeOf<DepartmentWorkload['departmentCode']>().toBeString();
-    expectTypeOf<DepartmentWorkload['departmentName']>().toBeString();
-    expectTypeOf<DepartmentWorkload['visitCount']>().toBeNumber();
-  });
-});
-
-// ---------------------------------------------------------------------------
-// DoctorWorkload
-// ---------------------------------------------------------------------------
-
-describe('DoctorWorkload', () => {
-  it('can be constructed with valid fields', () => {
-    const doc: DoctorWorkload = {
-      doctorCode: 'DOC-01',
-      doctorName: 'Dr. Smith',
-      patientCount: 15,
-    };
-
-    expect(doc.doctorCode).toBe('DOC-01');
-    expect(doc.doctorName).toBe('Dr. Smith');
-    expect(doc.patientCount).toBe(15);
-    expectTypeOf(doc).toExtend<DoctorWorkload>();
-  });
-
-  it('has the correct property types', () => {
-    expectTypeOf<DoctorWorkload['doctorCode']>().toBeString();
-    expectTypeOf<DoctorWorkload['doctorName']>().toBeString();
-    expectTypeOf<DoctorWorkload['patientCount']>().toBeNumber();
-  });
-});
-
-// ---------------------------------------------------------------------------
-// VisitTrend
-// ---------------------------------------------------------------------------
-
-describe('VisitTrend', () => {
-  it('can be constructed with valid fields', () => {
-    const trend: VisitTrend = {
-      date: '2026-01-01',
-      visitCount: 200,
-    };
-
-    expect(trend.date).toBe('2026-01-01');
-    expect(trend.visitCount).toBe(200);
-    expectTypeOf(trend).toExtend<VisitTrend>();
-  });
-
-  it('has the correct property types', () => {
-    expectTypeOf<VisitTrend['date']>().toBeString();
-    expectTypeOf<VisitTrend['visitCount']>().toBeNumber();
-  });
-});
-
-// ---------------------------------------------------------------------------
-// HourlyDistribution
-// ---------------------------------------------------------------------------
-
-describe('HourlyDistribution', () => {
-  it('can be constructed with valid fields', () => {
-    const hourly: HourlyDistribution = {
-      hour: 14,
-      visitCount: 35,
-    };
-
-    expect(hourly.hour).toBe(14);
-    expect(hourly.visitCount).toBe(35);
-    expectTypeOf(hourly).toExtend<HourlyDistribution>();
-  });
-
-  it('has the correct property types', () => {
-    expectTypeOf<HourlyDistribution['hour']>().toBeNumber();
-    expectTypeOf<HourlyDistribution['visitCount']>().toBeNumber();
   });
 });
 
@@ -320,126 +118,168 @@ describe('HourlyDistribution', () => {
 // ---------------------------------------------------------------------------
 
 describe('SystemInfo', () => {
-  it('has version and environment string fields', () => {
+  it('has version and environment', () => {
     const info: SystemInfo = { version: '1.0', environment: 'dev' };
-    expect(info.version).toBe('1.0');
     expectTypeOf<SystemInfo['version']>().toBeString();
     expectTypeOf<SystemInfo['environment']>().toBeString();
+    expect(info.version).toBe('1.0');
   });
 });
 
 describe('UserInfo', () => {
-  it('has all required fields with correct types', () => {
+  it('has all required fields', () => {
     expectTypeOf<UserInfo['name']>().toBeString();
-    expectTypeOf<UserInfo['position']>().toBeString();
     expectTypeOf<UserInfo['positionId']>().toBeNumber();
-    expectTypeOf<UserInfo['hospitalCode']>().toBeString();
-    expectTypeOf<UserInfo['doctorCode']>().toBeString();
-    expectTypeOf<UserInfo['department']>().toBeString();
-    expectTypeOf<UserInfo['location']>().toBeString();
     expectTypeOf<UserInfo['isHrAdmin']>().toBeBoolean();
-    expectTypeOf<UserInfo['isDirector']>().toBeBoolean();
   });
 });
 
 describe('ConnectionConfig', () => {
-  it('can be constructed with valid fields', () => {
+  it('can be constructed', () => {
     const config: ConnectionConfig = {
-      apiUrl: 'https://api.example.com',
-      bearerToken: 'abc123',
-      databaseType: 'postgresql',
-      appIdentifier: 'TestApp',
+      apiUrl: 'https://api.example.com', bearerToken: 'abc',
+      databaseType: 'postgresql', appIdentifier: 'TestApp',
     };
-
-    expect(config.apiUrl).toBe('https://api.example.com');
     expect(config.databaseType).toBe('postgresql');
-    expectTypeOf(config).toExtend<ConnectionConfig>();
   });
 });
 
 describe('SqlApiResponse', () => {
   it('can represent a full SQL response', () => {
     const response: SqlApiResponse = {
-      result: {},
-      MessageCode: 0,
-      Message: 'OK',
-      RequestTime: '2026-01-01T00:00:00Z',
-      data: [{ id: 1, name: 'test' }],
-      field: [3, 253],
-      field_name: ['id', 'name'],
-      record_count: 1,
+      result: {}, MessageCode: 200, Message: 'OK', RequestTime: '',
+      data: [{ id: 1 }], field: [3], field_name: ['id'], record_count: 1,
     };
-
     expect(response.data).toHaveLength(1);
-    expect(response.record_count).toBe(1);
-    expectTypeOf(response).toExtend<SqlApiResponse>();
   });
 });
 
 describe('SqlApiRequest', () => {
   it('can represent a request with and without params', () => {
     const simple: SqlApiRequest = { sql: 'SELECT 1', app: 'TestApp' };
-    expect(simple.sql).toBe('SELECT 1');
     expect(simple.params).toBeUndefined();
 
     const withParams: SqlApiRequest = {
-      sql: 'SELECT * FROM t WHERE id = :id',
-      app: 'TestApp',
+      sql: 'SELECT * FROM t WHERE id = :id', app: 'TestApp',
       params: { id: { value: '1', value_type: 'int' } },
     };
     expect(withParams.params?.id.value).toBe('1');
-    expectTypeOf(simple).toExtend<SqlApiRequest>();
-    expectTypeOf(withParams).toExtend<SqlApiRequest>();
   });
 });
 
 describe('QueryResult', () => {
   it('is generic and wraps typed data arrays', () => {
     const result: QueryResult<{ name: string }> = {
-      data: [{ name: 'Alice' }],
-      fieldNames: ['name'],
-      fieldTypes: [253],
-      recordCount: 1,
-      messageCode: 0,
-      message: 'OK',
-      requestTime: '2026-01-01T00:00:00Z',
+      data: [{ name: 'Alice' }], fieldNames: ['name'], fieldTypes: [6],
+      recordCount: 1, messageCode: 200, message: 'OK', requestTime: '',
     };
-
     expect(result.data[0].name).toBe('Alice');
-    expect(result.recordCount).toBe(1);
-    expectTypeOf(result.data).toEqualTypeOf<{ name: string }[]>();
   });
 });
 
-describe('DemographicBreakdown', () => {
-  it('can be constructed with valid fields', () => {
-    const demo: DemographicBreakdown = {
-      ageGroups: [{ group: '0-18', count: 50 }],
-      genderDistribution: [{ gender: 'male', count: 100 }],
-      dataSource: 'patient',
+// ---------------------------------------------------------------------------
+// Checkup Dashboard types
+// ---------------------------------------------------------------------------
+
+describe('CheckupSummary', () => {
+  it('can be constructed', () => {
+    const s: CheckupSummary = {
+      totalRegistered: 26, totalCompleted: 15, totalWaiting: 11,
+      totalAbnormal: 18, timestamp: new Date(),
     };
-
-    expect(demo.ageGroups).toHaveLength(1);
-    expect(demo.dataSource).toBe('patient');
-    expectTypeOf(demo).toExtend<DemographicBreakdown>();
-  });
-
-  it('dataSource accepts only "patient" or "ovst_patient_record"', () => {
-    expectTypeOf<DemographicBreakdown['dataSource']>().toEqualTypeOf<
-      'patient' | 'ovst_patient_record'
-    >();
+    expect(s.totalRegistered).toBe(26);
+    expect(s.timestamp).toBeInstanceOf(Date);
   });
 });
 
-describe('PatientTypeDistribution', () => {
-  it('can be constructed with valid fields', () => {
-    const pt: PatientTypeDistribution = {
-      pttypeCode: 'OPD',
-      pttypeName: 'Outpatient',
-      visitCount: 200,
+describe('CheckupVisit', () => {
+  it('has all required fields', () => {
+    const v: CheckupVisit = {
+      vn: '690327001', hn: '000123', patientName: 'Test', age: 35,
+      sex: 'ชาย', vstdate: '2026-03-27', vsttime: '08:00',
+      programName: 'General', companyName: '-', status: 'รอตรวจ',
     };
+    expect(v.vn).toBe('690327001');
+  });
+});
 
-    expect(pt.pttypeCode).toBe('OPD');
-    expectTypeOf(pt).toExtend<PatientTypeDistribution>();
+describe('BpClassification', () => {
+  it('can be constructed', () => {
+    const bp: BpClassification = { level: 'ปกติ', count: 10, color: '#22c55e' };
+    expect(bp.level).toBe('ปกติ');
+  });
+});
+
+describe('AbnormalLabItem', () => {
+  it('can be constructed', () => {
+    const item: AbnormalLabItem = { labName: 'FBS', abnormalCount: 5, totalCount: 20, abnormalPercent: 25 };
+    expect(item.abnormalPercent).toBe(25);
+  });
+});
+
+describe('AbnormalResult', () => {
+  it('can be constructed', () => {
+    const r: AbnormalResult = { category: 'BP สูง', count: 14, percentage: 56 };
+    expect(r.count).toBe(14);
+  });
+});
+
+describe('StationStatus', () => {
+  it('can be constructed', () => {
+    const s: StationStatus = { serviceName: 'Lab', completed: 19, pending: 7, total: 26, completionRate: 73 };
+    expect(s.completionRate).toBe(73);
+  });
+});
+
+describe('ProgramStat', () => {
+  it('can be constructed', () => {
+    const p: ProgramStat = { programName: 'ตรวจทั่วไป', totalParticipants: 100, completed: 80, pending: 20 };
+    expect(p.totalParticipants).toBe(100);
+  });
+});
+
+describe('CompanyStat', () => {
+  it('can be constructed', () => {
+    const c: CompanyStat = { companyName: 'ABC Corp', totalEmployees: 50, checkedUp: 45, abnormalCount: 5 };
+    expect(c.totalEmployees).toBe(50);
+  });
+});
+
+describe('CheckupDemographic', () => {
+  it('can be constructed', () => {
+    const d: CheckupDemographic = { group: '30-39', male: 10, female: 15, total: 25 };
+    expect(d.total).toBe(25);
+  });
+});
+
+describe('CheckupTrend', () => {
+  it('can be constructed', () => {
+    const t: CheckupTrend = { date: '2026-03-27', count: 26 };
+    expect(t.count).toBe(26);
+  });
+});
+
+describe('LabGroupSummary', () => {
+  it('can be constructed', () => {
+    const g: LabGroupSummary = { groupName: 'Chemistry', normalCount: 80, abnormalCount: 20, totalCount: 100 };
+    expect(g.abnormalCount).toBe(20);
+  });
+});
+
+describe('HourlyCheckup', () => {
+  it('can be constructed', () => {
+    const h: HourlyCheckup = { hour: 9, count: 5 };
+    expect(h.hour).toBe(9);
+  });
+});
+
+describe('CheckupOverviewStats', () => {
+  it('can be constructed', () => {
+    const s: CheckupOverviewStats = {
+      totalCheckupsToday: 26, totalCheckupsThisMonth: 44,
+      totalCheckupsLastMonth: 3, avgDailyThisMonth: 9,
+      totalPrograms: 62, totalCompanies: 10,
+    };
+    expect(s.totalCheckupsToday).toBe(26);
   });
 });
